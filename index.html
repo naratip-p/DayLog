@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>DayLog</title>
+
+  <!-- iOS & PWA App Icon / Fullscreen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DayLog" />
+  <meta name="theme-color" content="#eef1f6" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #eef1f6;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --text-muted: #94a3b8;
+      --glass-bg: rgba(255, 255, 255, 0.62);
+      --glass-strong: rgba(255, 255, 255, 0.85);
+      --glass-border: rgba(255, 255, 255, 0.88);
+      --glass-shadow: 0 10px 34px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --accent: #334155;
+      --danger: #e11d48;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: var(--bg-base);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mesh-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.95) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(203, 213, 225, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 75% 85%, rgba(226, 232, 240, 0.85) 0%, transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(241, 245, 249, 0.9) 0%, transparent 50%),
+        linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+      animation: meshDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes meshDrift {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.06) translate(-1.5%, 1.5%); }
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: var(--radius-lg);
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================= PIN LOCK SCREEN ================= */
+    #pinScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(241, 245, 249, 0.65);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      padding: 32px 24px 28px;
+      text-align: center;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #fff;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .pin-title { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+    .pin-sub { font-size: 13px; color: var(--text-sub); margin: 0 0 22px; }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid #94a3b8;
+      background: rgba(255, 255, 255, 0.5);
+      transition: all 0.16s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.12);
+      box-shadow: 0 0 12px rgba(51, 65, 85, 0.25);
+    }
+
+    .pin-dots.shake { animation: shake 0.35s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      max-width: 248px;
+      margin: 0 auto;
+    }
+
+    .key-btn {
+      height: 64px;
+      width: 64px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05), inset 0 1px 0 #fff;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .key-btn:active { transform: scale(0.92); background: rgba(226, 232, 240, 0.9); }
+    .key-btn.ghost { background: transparent; border-color: transparent; box-shadow: none; font-size: 18px; color: var(--text-sub); }
+    .pin-loading { font-size: 12px; color: var(--text-muted); margin-top: 16px; min-height: 18px; }
+
+    /* ================= MAIN APP SHELL (SAFE AREA READY) ================= */
+    .app-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      border-radius: 20px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+
+    .logo-orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #fff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+
+    .logo-orb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .app-name { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .sync-dot { font-size: 12px; color: var(--text-sub); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #fff; }
+    .icon-btn:active { transform: scale(0.96); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card { padding: 20px; overflow: hidden; }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .quick-dates { display: flex; gap: 6px; margin-bottom: 10px; }
+
+    .chip-btn {
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--text-sub);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .field { margin-bottom: 14px; min-width: 0; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .input, .select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      display: block;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--text-main);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    input[type="date"].input {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 46px;
+      line-height: 20px;
+      text-align: left;
+    }
+
+    .input:focus, .select:focus { background: #fff; border-color: #94a3b8; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    .new-opt-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px dashed #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .new-opt-row {
+      display: grid;
+      grid-template-columns: 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-swatch-btn {
+      width: 44px;
+      height: 42px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06), inset 0 1px 0 #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .color-swatch-btn:active { transform: scale(0.93); }
+    .color-swatch-btn.sm { width: 38px; height: 38px; border-radius: 10px; }
+
+    .color-swatch-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 7px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    /* ================= CUSTOM COLOR PICKER MODAL (80 COLORS) ================= */
+    #colorPickerModal { z-index: 1200; }
+
+    .cp-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+
+    .cp-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: transform 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .cp-cell:hover { transform: scale(1.08); }
+    .cp-cell:active { transform: scale(0.94); }
+
+    .cp-cell.active {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+      transform: scale(1.06);
+    }
+
+    .cp-used-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .cp-legend {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cp-hex-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .cp-preview {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(30, 41, 59, 0.18);
+    }
+
+    .primary-btn:active { transform: scale(0.98); }
+
+    .day-logs-section {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .day-log-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      margin-bottom: 8px;
+    }
+
+    .day-log-info { min-width: 0; }
+    .day-log-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .day-log-note { font-size: 12px; color: var(--text-sub); margin-top: 2px; word-break: break-word; }
+
+    .del-btn {
+      border: none;
+      background: rgba(225, 29, 72, 0.08);
+      color: var(--danger);
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ================= CALENDAR & INSIGHTS ================= */
+    .cal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .month-nav { display: flex; align-items: center; gap: 8px; }
+    .month-label { font-size: 17px; font-weight: 700; min-width: 136px; text-align: center; }
+
+    .seg-control {
+      display: inline-flex;
+      background: rgba(226, 232, 240, 0.6);
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      font-weight: 600;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .stat-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+
+    .cal-cell {
+      min-height: 62px;
+      padding: 6px 5px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .cal-cell:hover { background: rgba(255, 255, 255, 0.9); }
+    .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-cell.today { border: 1.5px solid var(--accent); background: rgba(255, 255, 255, 0.88); }
+    .cal-cell.missing-past { border: 1px dashed rgba(148, 163, 184, 0.55); background: rgba(255, 255, 255, 0.34); }
+    .cal-cell.dimmed { opacity: 0.32; }
+
+    .cal-day-num { font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+    .dots-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 100%; }
+    .cal-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .cal-grid.expanded-mode .cal-cell { min-height: 88px; align-items: stretch; padding: 5px 4px; }
+    .cal-grid.expanded-mode .cal-day-num { text-align: center; font-size: 11px; }
+    .cal-tag-list { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+    .cal-tag {
+      font-size: 10px;
+      line-height: 1.25;
+      padding: 2px 4px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .agenda-list { display: flex; flex-direction: column; gap: 10px; }
+    .agenda-day {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      cursor: pointer;
+    }
+    .agenda-date { font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 6px; }
+
+    /* ================= MANAGE OPTIONS & TOGGLE ================= */
+    .opt-manage-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      margin-bottom: 8px;
+    }
+
+    .order-btns { display: flex; flex-direction: column; gap: 2px; }
+    .mini-btn {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      border-radius: 6px;
+      width: 24px;
+      height: 20px;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+    }
+    .mini-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      margin-bottom: 16px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.25s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    }
+
+    .switch input:checked + .slider { background-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* ================= BULK MONTHLY BACKDATE ================= */
+    .bulk-controls {
+      display: grid;
+      grid-template-columns: 1fr 100px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .bulk-list {
+      max-height: 52vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bulk-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 120px;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 9px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+    }
+
+    .bulk-row.filled { background: rgba(241, 245, 249, 0.95); border-color: #94a3b8; }
+    .bulk-day-label { font-size: 12px; font-weight: 600; line-height: 1.2; }
+    .bulk-day-sub { font-size: 10px; color: var(--text-sub); font-weight: 400; }
+    .bulk-has-badge {
+      display: inline-block;
+      font-size: 9px;
+      background: rgba(51, 65, 85, 0.1);
+      color: var(--text-sub);
+      padding: 1px 5px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .bulk-row .select, .bulk-row .input { padding: 7px 8px; font-size: 12px; border-radius: 9px; }
+
+    /* ================= MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    /* ================= MOBILE BOTTOM DOCK (SAFE AREA) ================= */
+    .mobile-dock {
+      display: none;
+      position: fixed;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      padding: 6px;
+      border-radius: 22px;
+      z-index: 500;
+      justify-content: space-around;
+      gap: 4px;
+    }
+
+    .dock-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 4px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .dock-btn.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-main);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(18px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(30, 41, 59, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 2000;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .mobile-dock { display: flex; }
+      .desktop-only { display: none !important; }
+      .mobile-panel { display: none; }
+      .mobile-panel.active { display: block; }
+      .cal-cell { min-height: 54px; }
+      .cal-grid.expanded-mode .cal-cell { min-height: 78px; }
+      .bulk-row { grid-template-columns: 68px 1fr 90px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mesh-bg"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- ================= PIN SCREEN ================= -->
+  <div id="pinScreen">
+    <div class="glass pin-card">
+      <div class="brand-badge">◇ DayLog</div>
+      <h2 class="pin-title">ใส่รหัส PIN</h2>
+      <p class="pin-sub">กดปุ่มหรือพิมพ์เลข 4 หลักเพื่อเข้าใช้งาน</p>
+
+      <div id="pinDots" class="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <div class="keypad">
+        <button class="key-btn" onclick="pressPin('1')">1</button>
+        <button class="key-btn" onclick="pressPin('2')">2</button>
+        <button class="key-btn" onclick="pressPin('3')">3</button>
+        <button class="key-btn" onclick="pressPin('4')">4</button>
+        <button class="key-btn" onclick="pressPin('5')">5</button>
+        <button class="key-btn" onclick="pressPin('6')">6</button>
+        <button class="key-btn" onclick="pressPin('7')">7</button>
+        <button class="key-btn" onclick="pressPin('8')">8</button>
+        <button class="key-btn" onclick="pressPin('9')">9</button>
+        <button class="key-btn ghost" onclick="clearPin()">ล้าง</button>
+        <button class="key-btn" onclick="pressPin('0')">0</button>
+        <button class="key-btn ghost" onclick="backspacePin()">⌫</button>
+      </div>
+
+      <div id="pinStatus" class="pin-loading">กำลังเชื่อมต่อฐานข้อมูล...</div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="appShell" class="app-wrap hidden">
+    <header class="glass topbar">
+      <div class="topbar-left">
+        <div class="logo-orb">
+          <img src="icon.png" alt="DayLog" onerror="this.style.display='none'; this.parentElement.textContent='◇';" />
+        </div>
+        <div>
+          <div class="app-name">DayLog</div>
+          <div id="syncStatus" class="sync-dot">พร้อมใช้งาน</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="desktopBulkBtn" class="icon-btn desktop-only" onclick="openBulkModal()">📥 เพิ่มย้อนหลัง</button>
+        <button class="icon-btn desktop-only" onclick="openManageModal()">⚙ จัดการ</button>
+        <button class="icon-btn" onclick="lockApp()" title="ล็อกหน้าจอ">🔒 ล็อก</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEFT PANEL: QUICK LOG -->
+      <section id="panelLog" class="glass card mobile-panel active">
+        <div class="card-title">
+          <span>บันทึกประจำวัน</span>
+          <span id="selectedDateBadge" style="font-size:12px; color:var(--text-sub); font-weight:500;"></span>
+        </div>
+
+        <div class="quick-dates">
+          <button class="chip-btn active" id="qDate0" onclick="setQuickDate(0)">วันนี้</button>
+        </div>
+
+        <div class="field">
+          <label>วันที่บันทึก</label>
+          <input type="date" id="logDate" class="input" onchange="onDateInputChange()" />
+        </div>
+
+        <div class="field">
+          <label>เลือกรายการ</label>
+          <select id="logDropdown" class="select" onchange="onDropdownChange('main')"></select>
+        </div>
+
+        <div id="mainNewOptBox" class="new-opt-box hidden">
+          <label style="display:block; font-size:12px; font-weight:600; color:var(--text-sub); margin-bottom:6px;">
+            พิมพ์รายการใหม่ (สุ่มสีไม่ซ้ำให้อัตโนมัติ)
+          </label>
+          <div class="new-opt-row">
+            <input type="text" id="mainNewLabel" class="input" placeholder="ชื่อรายการใหม่..." />
+            <input type="hidden" id="mainNewColor" value="#64748b" />
+            <button type="button" class="color-swatch-btn" onclick="openColorPickerForInput('mainNewColor', 'mainNewColorPreview', false)" title="เลือกสี">
+              <span id="mainNewColorPreview" class="color-swatch-fill" style="background:#64748b;"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>โน้ตเพิ่มเติม</label>
+          <input type="text" id="logNote" class="input" placeholder="จดรายละเอียดสั้นๆ..." />
+        </div>
+
+        <button class="primary-btn" onclick="submitLog('main')">บันทึกข้อมูล</button>
+
+        <div class="day-logs-section">
+          <div style="font-size:13px; font-weight:600; color:var(--text-sub); margin-bottom:10px;">
+            รายการที่บันทึกไว้ในวันนี้ (<span id="selectedDayCount">0</span>)
+          </div>
+          <div id="selectedDayLogs"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: CALENDAR OVERVIEW -->
+      <section id="panelCal" class="glass card mobile-panel">
+        <div class="cal-header">
+          <div class="month-nav">
+            <button class="icon-btn" onclick="changeMonth(-1)">‹</button>
+            <div id="monthLabel" class="month-label"></div>
+            <button class="icon-btn" onclick="changeMonth(1)">›</button>
+            <button class="icon-btn" onclick="goTodayMonth()">เดือนนี้</button>
+          </div>
+
+          <div class="seg-control">
+            <button id="viewDotsBtn" class="seg-btn active" onclick="setCalView('dots')">จุดสี</button>
+            <button id="viewExpandedBtn" class="seg-btn" onclick="setCalView('expanded')">ขยายข้อมูล</button>
+            <button id="viewAgendaBtn" class="seg-btn" onclick="setCalView('agenda')">รายการ</button>
+          </div>
+        </div>
+
+        <div id="statsBar" class="stats-bar"></div>
+
+        <div id="calendarGridContainer">
+          <div class="cal-weekdays">
+            <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+          </div>
+          <div id="calGrid" class="cal-grid"></div>
+        </div>
+
+        <div id="agendaContainer" class="agenda-list hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE FLOATING GLASS DOCK -->
+  <nav id="mobileDock" class="glass mobile-dock hidden">
+    <button class="dock-btn active" id="dockLog" onclick="switchMobileTab('log')">
+      <span>✏️</span><span>บันทึก</span>
+    </button>
+    <button class="dock-btn" id="dockCal" onclick="switchMobileTab('cal')">
+      <span>📅</span><span>ปฏิทิน</span>
+    </button>
+    <button class="dock-btn" id="dockBulk" onclick="openBulkModal()">
+      <span>📥</span><span>ย้อนหลัง</span>
+    </button>
+    <button class="dock-btn" id="dockManage" onclick="openManageModal()">
+      <span>⚙️</span><span>จัดการ</span>
+    </button>
+  </nav>
+
+  <!-- ================= BULK MONTHLY BACKDATE MODAL ================= -->
+  <div id="bulkModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeBulkModal()">
+    <div class="glass modal-card" style="max-width:560px;">
+      <div class="card-title">
+        <span>เพิ่มข้อมูลย้อนหลังรายเดือน</span>
+        <button class="icon-btn" onclick="closeBulkModal()">✕</button>
+      </div>
+
+      <div class="bulk-controls">
+        <select id="bulkMonthSel" class="select" onchange="renderBulkRows()"></select>
+        <select id="bulkYearSel" class="select" onchange="renderBulkRows()"></select>
+      </div>
+
+      <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+        พิมพ์ข้อความได้เลย หรือจิ้มเลือกจากรายการแนะนำ (จะบันทึกเฉพาะประวัติ ไม่เพิ่มเข้า Dropdown หลัก)
+      </div>
+
+      <datalist id="bulkOptionsList"></datalist>
+      <div id="bulkRowsContainer" class="bulk-list"></div>
+
+      <button id="bulkSaveBtn" class="primary-btn" onclick="submitBulkLogs()">บันทึกทั้งหมด (0 รายการ)</button>
+    </div>
+  </div>
+
+  <!-- ================= DAY DETAIL / BACKDATE MODAL ================= -->
+  <div id="dayModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDayModal()">
+    <div class="glass modal-card">
+      <div class="card-title">
+        <span id="modalDateTitle">วันที่</span>
+        <button class="icon-btn" onclick="closeDayModal()">✕</button>
+      </div>
+
+      <div id="modalLogsList" style="margin-bottom:14px;"></div>
+
+      <div style="border-top:1px solid rgba(148,163,184,0.22); padding-top:14px;">
+        <div class="field">
+          <label>เพิ่มบันทึกในวันนี้</label>
+          <select id="modalDropdown" class="select" onchange="onDropdownChange('modal')"></select>
+        </div>
+
+        <div id="modalNewOptBox" class="new-opt-box hidden">
+          <div class="new-opt-row">
+            <input type="text" id="modalNewLabel" class="input" placeholder="ชื่อรายการใหม่..." />
+            <input type="hidden" id="modalNewColor" value="#64748b" />
+            <button type="button" class="color-swatch-btn" onclick="openColorPickerForInput('modalNewColor', 'modalNewColorPreview', false)" title="เลือกสี">
+              <span id="modalNewColorPreview" class="color-swatch-fill" style="background:#64748b;"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <input type="text" id="modalNote" class="input" placeholder="โน้ตเพิ่มเติม..." />
+        </div>
+
+        <button class="primary-btn" onclick="submitLog('modal')">เพิ่มรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MANAGE MODAL ================= -->
+  <div id="manageModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeManageModal()">
+    <div class="glass modal-card" style="max-width:480px;">
+      <div class="card-title">
+        <span>จัดการ</span>
+        <button class="icon-btn" onclick="closeManageModal()">✕</button>
+      </div>
+
+      <div style="font-size:13px; font-weight:600; color:var(--text-sub); margin-bottom:8px;">
+        จัดลำดับ / แก้ไขรายการใน Dropdown
+      </div>
+      <div id="manageOptionsList" style="margin-bottom:12px;"></div>
+
+      <div class="new-opt-box" style="margin-bottom:14px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-sub); margin-bottom:6px;">
+          เพิ่มตัวเลือกใหม่ (สุ่มสีไม่ซ้ำให้อัตโนมัติ)
+        </label>
+        <div class="new-opt-row" style="margin-bottom:8px;">
+          <input type="text" id="addOptLabel" class="input" placeholder="ชื่อรายการ..." />
+          <input type="hidden" id="addOptColor" value="#475569" />
+          <button type="button" class="color-swatch-btn" onclick="openColorPickerForInput('addOptColor', 'addOptColorPreview', true)" title="เลือกสี">
+            <span id="addOptColorPreview" class="color-swatch-fill" style="background:#475569;"></span>
+          </button>
+        </div>
+        <button class="icon-btn" style="width:100%; justify-content:center;" onclick="addOptionInManager()">+ เพิ่มเข้าลิสต์</button>
+      </div>
+
+      <button class="primary-btn" onclick="saveManagedOptions()" style="margin-bottom:18px;">บันทึกลำดับและตัวเลือก</button>
+
+      <div style="border-top:1px solid rgba(148,163,184,0.25); padding-top:16px;">
+        <div class="setting-row">
+          <div>
+            <div style="font-size:13px; font-weight:600; color:var(--text-main);">แสดงเมนูเพิ่มย้อนหลัง</div>
+            <div style="font-size:11px; color:var(--text-sub);">ปิดออกเพื่อเหลือ 3 เมนูหลักบนแถบด้านล่าง</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleBulkSwitch" onchange="onToggleBulk(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div style="font-size:13px; font-weight:600; color:var(--text-sub); margin-bottom:8px;">
+          เปลี่ยนรหัส PIN (ตัวเลข 4 หลัก)
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input type="password" inputmode="numeric" maxlength="4" id="newPinInput" class="input" placeholder="รหัส PIN ใหม่ 4 หลัก" />
+          <button class="icon-btn" onclick="saveNewPin()" style="white-space:nowrap;">เปลี่ยน PIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM LIQUID GLASS COLOR PICKER ================= -->
+  <div id="colorPickerModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeColorPicker()">
+    <div class="glass modal-card" style="max-width:380px;">
+      <div class="card-title">
+        <span>เลือกสี (80 เฉด)</span>
+        <button class="icon-btn" onclick="closeColorPicker()">✕</button>
+      </div>
+
+      <div id="cpGrid" class="cp-grid"></div>
+
+      <div class="cp-legend">
+        <span style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:4px; background:#64748b;">
+          <span class="cp-used-dot"></span>
+        </span>
+        <span>จุดสีขาว = สีที่ถูกใช้โดยรายการอื่นอยู่แล้ว</span>
+      </div>
+
+      <div class="cp-hex-bar">
+        <div id="cpPreview" class="cp-preview"></div>
+        <input type="text" id="cpHexInput" class="input" maxlength="7" placeholder="#64748B"
+               style="padding:9px 12px; font-family:monospace; text-transform:uppercase;"
+               oninput="onCpHexInput(this.value)" />
+        <button class="icon-btn" onclick="applyCustomHex()" style="white-space:nowrap;">ใช้สีนี้</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbypOj9YB4C66_e_StiFnyAbYBQwtzQNWI2yrFD9MG80geBu3fKtIMPpyv5-FJk6sNixJQ/exec';
+
+    const COLOR_GRID = [
+      '#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#52525b', '#3f3f46', '#27272a',
+      '#44403c', '#57534e', '#78716c', '#7c6f64', '#8d6e63', '#6d4c41', '#5d4037', '#4e342e',
+      '#1e3a8a', '#1d4ed8', '#2563eb', '#3b82f6', '#2b6cb0', '#1e40af', '#312e81', '#3730a3',
+      '#0c4a6e', '#0369a1', '#0284c7', '#0ea5e9', '#0891b2', '#0e7490', '#155e75', '#06b6d4',
+      '#4338ca', '#4f46e5', '#6366f1', '#5b21b6', '#6d28d9', '#7c3aed', '#8b5cf6', '#7e22ce',
+      '#6b21a8', '#9333ea', '#a855f7', '#86198f', '#a21caf', '#c026d3', '#9d174d', '#be185d',
+      '#db2777', '#ec4899', '#e11d48', '#f43f5e', '#be123c', '#9f1239', '#d946ef', '#c2410c',
+      '#991b1b', '#b91c1c', '#dc2626', '#ef4444', '#ea580c', '#f97316', '#d97706', '#b45309',
+      '#92400e', '#a16207', '#ca8a04', '#854d0e', '#4d7c0f', '#65a30d', '#3f6212', '#166534',
+      '#15803d', '#16a34a', '#047857', '#059669', '#10b981', '#0f766e', '#0d9488', '#14b8a6'
+    ];
+
+    const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+    const THAI_DAYS_SHORT = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+    const ADD_NEW_VALUE = '__ADD_NEW__';
+
+    let state = {
+      pin: '1234',
+      showBulk: true,
+      enteredPin: '',
+      dataLoaded: false,
+      unlocked: false,
+      options: [],
+      logs: [],
+      selectedDate: getTodayStr(),
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(),
+      calView: 'dots',
+      filterItem: null,
+      modalDate: null,
+      draftOptions: [],
+      cpCallback: null,
+      cpCurrentColor: '#64748b',
+      cpUseDraft: false,
+      cpExcludeIdx: -1
+    };
+
+    /* ================= FETCH API HELPERS ================= */
+    async function apiGet() {
+      const res = await fetch(GAS_URL, { method: 'GET', redirect: 'follow' });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Server error');
+      return json.data;
+    }
+
+    async function apiPost(action, bodyObj) {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...bodyObj })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Server error');
+      return json;
+    }
+
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function setSyncText(txt) {
+      document.getElementById('syncStatus').textContent = txt;
+    }
+
+    /* ================= SMART UNIQUE COLOR GENERATOR ================= */
+    function getUsedColorMap(useDraft = false, excludeIdx = -1) {
+      const list = useDraft ? state.draftOptions : state.options;
+      const map = new Map();
+      list.forEach((opt, idx) => {
+        if (idx === excludeIdx) return;
+        const c = String(opt.color || '').trim().toLowerCase();
+        if (c) map.set(c, opt.label || '');
+      });
+      return map;
+    }
+
+    function hslToHex(h, s, l) {
+      l /= 100;
+      const a = s * Math.min(l, 1 - l) / 100;
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * color).toString(16).padStart(2, '0');
+      };
+      return `#${f(0)}${f(8)}${f(4)}`;
+    }
+
+    function pickUniqueColor(useDraft = false) {
+      const usedMap = getUsedColorMap(useDraft);
+      const available = COLOR_GRID.filter(c => !usedMap.has(c.toLowerCase()));
+      if (available.length > 0) {
+        return available[Math.floor(Math.random() * available.length)];
+      }
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const h = Math.floor(Math.random() * 360);
+        const s = 48 + Math.floor(Math.random() * 30);
+        const l = 34 + Math.floor(Math.random() * 18);
+        const hex = hslToHex(h, s, l);
+        if (!usedMap.has(hex)) return hex;
+      }
+      return COLOR_GRID[Math.floor(Math.random() * COLOR_GRID.length)];
+    }
+
+    /* ================= INIT & DATA LOAD ================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('logDate').value = state.selectedDate;
+      initBulkSelectors();
+      loadFromServer();
+
+      document.addEventListener('keydown', (e) => {
+        if (state.unlocked) return;
+        if (e.key >= '0' && e.key <= '9') {
+          e.preventDefault();
+          pressPin(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          backspacePin();
+        } else if (e.key === 'Escape') {
+          clearPin();
+        }
+      });
+    });
+
+    async function loadFromServer() {
+      try {
+        const res = await apiGet();
+        state.pin = res.pin || '1234';
+        state.showBulk = (res.showBulk !== false);
+        state.options = res.options || [];
+        state.logs = res.logs || [];
+        state.dataLoaded = true;
+        document.getElementById('pinStatus').textContent = 'พร้อมปลดล็อก';
+
+        const lastUnlock = Number(localStorage.getItem('daylog_unlock_ts') || 0);
+        if (Date.now() - lastUnlock < 15 * 60 * 1000) {
+          unlockApp();
+        } else if (state.enteredPin.length === 4) {
+          checkPinNow();
+        }
+      } catch (err) {
+        document.getElementById('pinStatus').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+      }
+    }
+
+    /* ================= CUSTOM COLOR PICKER ================= */
+    function openColorPicker(currentColor, onSelect, useDraft = false, excludeIdx = -1) {
+      state.cpCurrentColor = (currentColor || '#64748b').toLowerCase();
+      state.cpCallback = onSelect;
+      state.cpUseDraft = useDraft;
+      state.cpExcludeIdx = excludeIdx;
+      renderColorPickerGrid();
+      document.getElementById('cpHexInput').value = state.cpCurrentColor.toUpperCase();
+      document.getElementById('cpPreview').style.background = state.cpCurrentColor;
+      document.getElementById('colorPickerModal').classList.remove('hidden');
+    }
+
+    function openColorPickerForInput(inputId, previewId, useDraft = false) {
+      const inp = document.getElementById(inputId);
+      openColorPicker(inp.value, (hex) => {
+        inp.value = hex;
+        document.getElementById(previewId).style.background = hex;
+      }, useDraft, -1);
+    }
+
+    function openColorPickerForDraft(idx) {
+      openColorPicker(state.draftOptions[idx].color, (hex) => {
+        state.draftOptions[idx].color = hex;
+        renderManageList();
+      }, true, idx);
+    }
+
+    function renderColorPickerGrid() {
+      const usedMap = getUsedColorMap(state.cpUseDraft, state.cpExcludeIdx);
+      const grid = document.getElementById('cpGrid');
+      grid.innerHTML = COLOR_GRID.map(hex => {
+        const lower = hex.toLowerCase();
+        const isActive = lower === state.cpCurrentColor;
+        const usedBy = usedMap.get(lower);
+        const titleAttr = usedBy ? `ใช้โดย: ${escapeHtml(usedBy)}` : hex.toUpperCase();
+        return `<button type="button" class="cp-cell ${isActive ? 'active' : ''}"
+                  style="background:${hex};"
+                  title="${titleAttr}"
+                  onclick="selectGridColor('${hex}')">
+                  ${usedBy ? '<span class="cp-used-dot"></span>' : ''}
+                </button>`;
+      }).join('');
+    }
+
+    function selectGridColor(hex) {
+      if (state.cpCallback) state.cpCallback(hex);
+      closeColorPicker();
+    }
+
+    function onCpHexInput(val) {
+      const clean = val.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+        document.getElementById('cpPreview').style.background = clean;
+      }
+    }
+
+    function applyCustomHex() {
+      let val = document.getElementById('cpHexInput').value.trim();
+      if (val && !val.startsWith('#')) val = '#' + val;
+      if (!/^#[0-9a-fA-F]{6}$/.test(val)) {
+        showToast('กรุณากรอกรหัสสี Hex ให้ถูกต้อง เช่น #0EA5E9');
+        return;
+      }
+      if (state.cpCallback) state.cpCallback(val.toLowerCase());
+      closeColorPicker();
+    }
+
+    function closeColorPicker() {
+      document.getElementById('colorPickerModal').classList.add('hidden');
+      state.cpCallback = null;
+    }
+
+    /* ================= PIN LOGIC ================= */
+    function pressPin(digit) {
+      if (state.enteredPin.length >= 4) return;
+      state.enteredPin += digit;
+      renderPinDots();
+      if (state.enteredPin.length === 4) {
+        if (state.dataLoaded) setTimeout(checkPinNow, 90);
+        else document.getElementById('pinStatus').textContent = 'กำลังตรวจสอบรหัส...';
+      }
+    }
+
+    function backspacePin() {
+      state.enteredPin = state.enteredPin.slice(0, -1);
+      renderPinDots();
+    }
+
+    function clearPin() {
+      state.enteredPin = '';
+      renderPinDots();
+    }
+
+    function renderPinDots() {
+      const dots = document.querySelectorAll('#pinDots .pin-dot');
+      dots.forEach((d, idx) => d.classList.toggle('filled', idx < state.enteredPin.length));
+    }
+
+    function checkPinNow() {
+      if (state.enteredPin === state.pin) {
+        localStorage.setItem('daylog_unlock_ts', String(Date.now()));
+        unlockApp();
+      } else {
+        const dotsWrap = document.getElementById('pinDots');
+        dotsWrap.classList.remove('shake');
+        void dotsWrap.offsetWidth;
+        dotsWrap.classList.add('shake');
+        document.getElementById('pinStatus').textContent = 'รหัส PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง';
+        setTimeout(() => {
+          state.enteredPin = '';
+          renderPinDots();
+        }, 320);
+      }
+    }
+
+    function unlockApp() {
+      state.unlocked = true;
+      document.getElementById('pinScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('mobileDock').classList.remove('hidden');
+      applyBulkVisibility();
+      renderAll();
+    }
+
+    function lockApp() {
+      localStorage.removeItem('daylog_unlock_ts');
+      state.unlocked = false;
+      state.enteredPin = '';
+      renderPinDots();
+      document.getElementById('pinStatus').textContent = 'ล็อกหน้าจอแล้ว';
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('mobileDock').classList.add('hidden');
+      document.getElementById('pinScreen').classList.remove('hidden');
+    }
+
+    /* ================= BULK MENU TOGGLE ================= */
+    function applyBulkVisibility() {
+      document.getElementById('desktopBulkBtn').classList.toggle('hidden', !state.showBulk);
+      document.getElementById('dockBulk').classList.toggle('hidden', !state.showBulk);
+      const sw = document.getElementById('toggleBulkSwitch');
+      if (sw) sw.checked = state.showBulk;
+    }
+
+    async function onToggleBulk(checked) {
+      state.showBulk = checked;
+      applyBulkVisibility();
+      showToast(checked ? 'เปิดเมนูเพิ่มย้อนหลังแล้ว' : 'ซ่อนเมนูเพิ่มย้อนหลังแล้ว');
+      setSyncText('กำลังซิงค์...');
+      try {
+        await apiPost('updateShowBulk', { showBulk: checked });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('บันทึกการตั้งค่าไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    /* ================= RENDERING ================= */
+    function getOptionMeta(label) {
+      const found = state.options.find(o => o.label === label);
+      return found || { label, color: '#64748b' };
+    }
+
+    function getActiveOptions() {
+      return state.options.filter(o => o.status !== 'Hidden');
+    }
+
+    function renderAll() {
+      renderDropdowns();
+      renderSelectedDateLogs();
+      renderCalendar();
+      updateQuickDateActive();
+    }
+
+    function renderDropdowns() {
+      const activeOpts = getActiveOptions();
+      let html = '<option value="">-- เลือกรายการ --</option>';
+      activeOpts.forEach(o => {
+        html += `<option value="${escapeHtml(o.label)}">${escapeHtml(o.label)}</option>`;
+      });
+      html += `<option value="${ADD_NEW_VALUE}">＋ เพิ่มรายการใหม่...</option>`;
+
+      const mainSel = document.getElementById('logDropdown');
+      const prevMain = mainSel.value;
+      mainSel.innerHTML = html;
+      if (prevMain && prevMain !== ADD_NEW_VALUE) mainSel.value = prevMain;
+
+      document.getElementById('modalDropdown').innerHTML = html;
+    }
+
+    function onDropdownChange(scope) {
+      const sel = document.getElementById(scope === 'main' ? 'logDropdown' : 'modalDropdown');
+      const box = document.getElementById(scope === 'main' ? 'mainNewOptBox' : 'modalNewOptBox');
+      if (sel.value === ADD_NEW_VALUE) {
+        box.classList.remove('hidden');
+        const uniqueColor = pickUniqueColor(false);
+        const colorId = scope === 'main' ? 'mainNewColor' : 'modalNewColor';
+        const prevId = scope === 'main' ? 'mainNewColorPreview' : 'modalNewColorPreview';
+        document.getElementById(colorId).value = uniqueColor;
+        document.getElementById(prevId).style.background = uniqueColor;
+        document.getElementById(scope === 'main' ? 'mainNewLabel' : 'modalNewLabel').focus();
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function setQuickDate(offset) {
+      state.selectedDate = getTodayStr(offset);
+      document.getElementById('logDate').value = state.selectedDate;
+      updateQuickDateActive();
+      renderSelectedDateLogs();
+    }
+
+    function onDateInputChange() {
+      state.selectedDate = document.getElementById('logDate').value || getTodayStr();
+      updateQuickDateActive();
+      renderSelectedDateLogs();
+    }
+
+    function updateQuickDateActive() {
+      document.getElementById('qDate0').classList.toggle('active', state.selectedDate === getTodayStr(0));
+      document.getElementById('selectedDateBadge').textContent = formatThaiDateShort(state.selectedDate);
+    }
+
+    function formatThaiDateShort(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+    }
+
+    function renderSelectedDateLogs() {
+      const list = state.logs.filter(l => l.date === state.selectedDate);
+      document.getElementById('selectedDayCount').textContent = list.length;
+      const wrap = document.getElementById('selectedDayLogs');
+      if (!list.length) {
+        wrap.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:14px 0;">ยังไม่มีบันทึกในวันนี้</div>';
+        return;
+      }
+      wrap.innerHTML = list.map(l => buildLogRowHtml(l)).join('');
+    }
+
+    function buildLogRowHtml(l) {
+      const meta = getOptionMeta(l.item);
+      return `
+        <div class="day-log-pill">
+          <div class="day-log-info">
+            <div class="day-log-name">
+              <span class="dot" style="background:${escapeHtml(meta.color)}"></span>
+              <span>${escapeHtml(l.item)}</span>
+            </div>
+            ${l.note ? `<div class="day-log-note">${escapeHtml(l.note)}</div>` : ''}
+          </div>
+          <button class="del-btn" onclick="deleteLog('${escapeHtml(l.id)}')" title="ลบ">✕</button>
+        </div>
+      `;
+    }
+
+    /* ================= SUBMIT & DELETE LOG ================= */
+    async function submitLog(scope) {
+      const isMain = scope === 'main';
+      const dateStr = isMain ? state.selectedDate : state.modalDate;
+      const sel = document.getElementById(isMain ? 'logDropdown' : 'modalDropdown');
+      const noteEl = document.getElementById(isMain ? 'logNote' : 'modalNote');
+      let itemLabel = sel.value;
+      let newOption = null;
+
+      if (!itemLabel) { showToast('กรุณาเลือกรายการก่อนบันทึก'); return; }
+
+      if (itemLabel === ADD_NEW_VALUE) {
+        const labelInput = document.getElementById(isMain ? 'mainNewLabel' : 'modalNewLabel');
+        const colorInput = document.getElementById(isMain ? 'mainNewColor' : 'modalNewColor');
+        itemLabel = labelInput.value.trim();
+        if (!itemLabel) { showToast('กรุณาพิมพ์ชื่อรายการใหม่'); labelInput.focus(); return; }
+        if (!state.options.some(o => o.label === itemLabel)) {
+          newOption = {
+            id: 'opt_' + Date.now(),
+            label: itemLabel,
+            color: colorInput.value || pickUniqueColor(false),
+            sortOrder: state.options.length + 1,
+            status: 'Active'
+          };
+          state.options.push(newOption);
+        }
+        labelInput.value = '';
+        document.getElementById(isMain ? 'mainNewOptBox' : 'modalNewOptBox').classList.add('hidden');
+      }
+
+      const logId = 'log_' + Date.now();
+      const note = noteEl.value.trim();
+      state.logs.push({ id: logId, date: dateStr, item: itemLabel, note, timestamp: '' });
+      noteEl.value = '';
+      sel.value = '';
+      renderAll();
+      if (!isMain) renderModalLogs();
+      showToast('บันทึกเรียบร้อย');
+      setSyncText('กำลังซิงค์...');
+
+      try {
+        await apiPost('addLog', { payload: { id: logId, date: dateStr, item: itemLabel, note, newOption } });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('บันทึกไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    async function deleteLog(logId) {
+      state.logs = state.logs.filter(l => l.id !== logId);
+      renderAll();
+      if (state.modalDate) renderModalLogs();
+      showToast('ลบรายการแล้ว');
+      setSyncText('กำลังซิงค์...');
+
+      try {
+        await apiPost('deleteLog', { logId });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('ลบไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    /* ================= BULK MONTHLY BACKDATE ================= */
+    function initBulkSelectors() {
+      const mSel = document.getElementById('bulkMonthSel');
+      mSel.innerHTML = THAI_MONTHS.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+
+      const curYear = new Date().getFullYear();
+      const ySel = document.getElementById('bulkYearSel');
+      let yHtml = '';
+      for (let y = curYear; y >= curYear - 5; y--) {
+        yHtml += `<option value="${y}">${y + 543}</option>`;
+      }
+      ySel.innerHTML = yHtml;
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulkMonthSel').value = state.viewMonth;
+      document.getElementById('bulkYearSel').value = state.viewYear;
+      renderBulkRows();
+      document.getElementById('bulkModal').classList.remove('hidden');
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulkModal').classList.add('hidden');
+    }
+
+    function renderBulkRows() {
+      const y = Number(document.getElementById('bulkYearSel').value);
+      const m = Number(document.getElementById('bulkMonthSel').value);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const activeOpts = getActiveOptions();
+
+      document.getElementById('bulkOptionsList').innerHTML = activeOpts
+        .map(o => `<option value="${escapeHtml(o.label)}"></option>`)
+        .join('');
+
+      const container = document.getElementById('bulkRowsContainer');
+      let html = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dow = THAI_DAYS_SHORT[new Date(y, m, d).getDay()];
+        const existingCount = state.logs.filter(l => l.date === dateStr).length;
+
+        html += `
+          <div class="bulk-row" data-date="${dateStr}">
+            <div class="bulk-day-label">
+              ${d} <span class="bulk-day-sub">(${dow})</span>
+              ${existingCount > 0 ? `<div><span class="bulk-has-badge">มีแล้ว ${existingCount}</span></div>` : ''}
+            </div>
+            <input type="text" class="input bulk-item-inp" list="bulkOptionsList"
+                   placeholder="พิมพ์หรือเลือก..." oninput="onBulkRowChange(this)" />
+            <input type="text" class="input bulk-note-inp" placeholder="โน้ต..." />
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+      updateBulkCount();
+    }
+
+    function onBulkRowChange(inpEl) {
+      inpEl.closest('.bulk-row').classList.toggle('filled', inpEl.value.trim() !== '');
+      updateBulkCount();
+    }
+
+    function updateBulkCount() {
+      const inputs = document.querySelectorAll('#bulkRowsContainer .bulk-item-inp');
+      let cnt = 0;
+      inputs.forEach(inp => { if (inp.value.trim() !== '') cnt++; });
+      document.getElementById('bulkSaveBtn').textContent = `บันทึกทั้งหมด (${cnt} รายการ)`;
+    }
+
+    async function submitBulkLogs() {
+      const rows = document.querySelectorAll('#bulkRowsContainer .bulk-row');
+      const entries = [];
+      const baseTs = Date.now();
+
+      rows.forEach((row, idx) => {
+        const item = row.querySelector('.bulk-item-inp').value.trim();
+        if (!item) return;
+        const dateStr = row.getAttribute('data-date');
+        const note = row.querySelector('.bulk-note-inp').value.trim();
+        entries.push({ id: `log_${baseTs}_${idx}`, date: dateStr, item, note, timestamp: '' });
+      });
+
+      if (!entries.length) { showToast('ยังไม่ได้กรอกรายการใดๆ'); return; }
+
+      entries.forEach(e => state.logs.push(e));
+      state.viewYear = Number(document.getElementById('bulkYearSel').value);
+      state.viewMonth = Number(document.getElementById('bulkMonthSel').value);
+      renderAll();
+      closeBulkModal();
+      showToast(`บันทึกย้อนหลัง ${entries.length} รายการแล้ว`);
+      setSyncText('กำลังซิงค์...');
+
+      try {
+        await apiPost('addBulkLogs', { entries });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('บันทึกไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    /* ================= CALENDAR & VIEWS ================= */
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+      state.filterItem = null;
+      renderCalendar();
+    }
+
+    function goTodayMonth() {
+      const now = new Date();
+      state.viewYear = now.getFullYear();
+      state.viewMonth = now.getMonth();
+      state.filterItem = null;
+      renderCalendar();
+    }
+
+    function setCalView(mode) {
+      state.calView = mode;
+      document.getElementById('viewDotsBtn').classList.toggle('active', mode === 'dots');
+      document.getElementById('viewExpandedBtn').classList.toggle('active', mode === 'expanded');
+      document.getElementById('viewAgendaBtn').classList.toggle('active', mode === 'agenda');
+      renderCalendar();
+    }
+
+    function toggleFilterItem(label) {
+      state.filterItem = state.filterItem === label ? null : label;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const y = state.viewYear, m = state.viewMonth;
+      document.getElementById('monthLabel').textContent = `${THAI_MONTHS[m]} ${y + 543}`;
+      const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
+      const monthLogs = state.logs.filter(l => l.date.startsWith(prefix));
+
+      const counts = {};
+      monthLogs.forEach(l => counts[l.item] = (counts[l.item] || 0) + 1);
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const statsBar = document.getElementById('statsBar');
+      if (!entries.length) {
+        statsBar.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">ยังไม่มีข้อมูลในเดือนนี้</span>';
+      } else {
+        statsBar.innerHTML = entries.map(([label, cnt]) => {
+          const meta = getOptionMeta(label);
+          const isActive = state.filterItem === label;
+          return `
+            <span class="stat-chip ${isActive ? 'active' : ''}" onclick="toggleFilterItem('${escapeHtml(label).replace(/'/g, "\\'")}')">
+              <span class="dot" style="background:${isActive ? '#fff' : escapeHtml(meta.color)}"></span>
+              <span>${escapeHtml(label)} (${cnt})</span>
+            </span>
+          `;
+        }).join('') + `<button class="chip-btn" style="margin-left:auto;" onclick="copyMonthSummary()">คัดลอกสรุป</button>`;
+      }
+
+      const gridContainer = document.getElementById('calendarGridContainer');
+      const agendaContainer = document.getElementById('agendaContainer');
+
+      if (state.calView === 'agenda') {
+        gridContainer.classList.add('hidden');
+        agendaContainer.classList.remove('hidden');
+        renderAgenda(monthLogs);
+        return;
+      }
+
+      gridContainer.classList.remove('hidden');
+      agendaContainer.classList.add('hidden');
+
+      const grid = document.getElementById('calGrid');
+      grid.classList.toggle('expanded-mode', state.calView === 'expanded');
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayStr = getTodayStr();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += '<div class="cal-cell empty"></div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayLogs = monthLogs.filter(l => l.date === dateStr);
+        const isToday = dateStr === todayStr;
+        const isPastEmpty = dateStr < todayStr && dayLogs.length === 0;
+        const matchesFilter = !state.filterItem || dayLogs.some(l => l.item === state.filterItem);
+
+        let contentHtml = '';
+        if (state.calView === 'dots') {
+          contentHtml = `<div class="dots-wrap">${dayLogs.map(l => {
+            const meta = getOptionMeta(l.item);
+            return `<span class="cal-dot" style="background:${escapeHtml(meta.color)}" title="${escapeHtml(l.item)}"></span>`;
+          }).join('')}</div>`;
+        } else {
+          contentHtml = `<div class="cal-tag-list">${dayLogs.map(l => {
+            const meta = getOptionMeta(l.item);
+            return `<div class="cal-tag" style="background:${escapeHtml(meta.color)}">${escapeHtml(l.item)}</div>`;
+          }).join('')}</div>`;
+        }
+
+        html += `
+          <div class="cal-cell ${isToday ? 'today' : ''} ${isPastEmpty ? 'missing-past' : ''} ${!matchesFilter ? 'dimmed' : ''}"
+               onclick="openDayModal('${dateStr}')">
+            <div class="cal-day-num">${d}</div>
+            ${contentHtml}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderAgenda(monthLogs) {
+      const filtered = state.filterItem ? monthLogs.filter(l => l.item === state.filterItem) : monthLogs;
+      const byDate = {};
+      filtered.forEach(l => {
+        if (!byDate[l.date]) byDate[l.date] = [];
+        byDate[l.date].push(l);
+      });
+      const dates = Object.keys(byDate).sort().reverse();
+      const container = document.getElementById('agendaContainer');
+      if (!dates.length) {
+        container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:24px 0;">ไม่มีรายการในเดือนนี้</div>';
+        return;
+      }
+      container.innerHTML = dates.map(dt => `
+        <div class="agenda-day" onclick="openDayModal('${dt}')">
+          <div class="agenda-date">${formatThaiDateShort(dt)}</div>
+          ${byDate[dt].map(l => {
+            const meta = getOptionMeta(l.item);
+            return `<div style="display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:4px;">
+              <span class="dot" style="background:${escapeHtml(meta.color)}"></span>
+              <strong>${escapeHtml(l.item)}</strong>
+              ${l.note ? `<span style="color:var(--text-sub); font-size:12px;">— ${escapeHtml(l.note)}</span>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('');
+    }
+
+    function copyMonthSummary() {
+      const y = state.viewYear, m = state.viewMonth;
+      const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
+      const counts = {};
+      state.logs.filter(l => l.date.startsWith(prefix)).forEach(l => counts[l.item] = (counts[l.item] || 0) + 1);
+      const summary = `${THAI_MONTHS[m]} ${y + 543}: ` + Object.entries(counts).map(([k, v]) => `${k} (${v} ครั้ง)`).join(', ');
+      navigator.clipboard.writeText(summary).then(() => showToast('คัดลอกสรุปรายเดือนแล้ว'));
+    }
+
+    /* ================= DAY MODAL ================= */
+    function openDayModal(dateStr) {
+      state.modalDate = dateStr;
+      document.getElementById('modalDateTitle').textContent = formatThaiDateShort(dateStr);
+      document.getElementById('modalNewOptBox').classList.add('hidden');
+      document.getElementById('modalNote').value = '';
+      renderDropdowns();
+      renderModalLogs();
+      document.getElementById('dayModal').classList.remove('hidden');
+    }
+
+    function closeDayModal() {
+      state.modalDate = null;
+      document.getElementById('dayModal').classList.add('hidden');
+    }
+
+    function renderModalLogs() {
+      const list = state.logs.filter(l => l.date === state.modalDate);
+      const wrap = document.getElementById('modalLogsList');
+      if (!list.length) {
+        wrap.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:8px 0;">ยังไม่มีบันทึกในวันนี้</div>';
+        return;
+      }
+      wrap.innerHTML = list.map(l => buildLogRowHtml(l)).join('');
+    }
+
+    /* ================= MANAGE OPTIONS & PIN ================= */
+    function setNextManagerColor() {
+      const nextColor = pickUniqueColor(true);
+      document.getElementById('addOptColor').value = nextColor;
+      document.getElementById('addOptColorPreview').style.background = nextColor;
+    }
+
+    function openManageModal() {
+      state.draftOptions = JSON.parse(JSON.stringify(state.options));
+      renderManageList();
+      setNextManagerColor();
+      document.getElementById('toggleBulkSwitch').checked = state.showBulk;
+      document.getElementById('newPinInput').value = '';
+      document.getElementById('manageModal').classList.remove('hidden');
+    }
+
+    function closeManageModal() {
+      document.getElementById('manageModal').classList.add('hidden');
+    }
+
+    function renderManageList() {
+      const wrap = document.getElementById('manageOptionsList');
+      if (!state.draftOptions.length) {
+        wrap.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center;">ยังไม่มีรายการ</div>';
+        return;
+      }
+      wrap.innerHTML = state.draftOptions.map((o, idx) => `
+        <div class="opt-manage-row">
+          <div class="order-btns">
+            <button class="mini-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveOption(${idx}, -1)">▲</button>
+            <button class="mini-btn" ${idx === state.draftOptions.length - 1 ? 'disabled' : ''} onclick="moveOption(${idx}, 1)">▼</button>
+          </div>
+          <input type="text" class="input" value="${escapeHtml(o.label)}"
+                 style="flex:1; padding:8px 10px;"
+                 onchange="state.draftOptions[${idx}].label = this.value" />
+          <button type="button" class="color-swatch-btn sm" onclick="openColorPickerForDraft(${idx})" title="เลือกสี">
+            <span class="color-swatch-fill" style="background:${escapeHtml(o.color)};"></span>
+          </button>
+          <button class="del-btn" onclick="removeDraftOption(${idx})" title="ลบ">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function moveOption(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.draftOptions.length) return;
+      const tmp = state.draftOptions[idx];
+      state.draftOptions[idx] = state.draftOptions[target];
+      state.draftOptions[target] = tmp;
+      renderManageList();
+    }
+
+    function removeDraftOption(idx) {
+      state.draftOptions.splice(idx, 1);
+      renderManageList();
+    }
+
+    function addOptionInManager() {
+      const labelEl = document.getElementById('addOptLabel');
+      const colorEl = document.getElementById('addOptColor');
+      const label = labelEl.value.trim();
+      if (!label) { showToast('กรุณากรอกชื่อรายการ'); return; }
+      state.draftOptions.push({
+        id: 'opt_' + Date.now(),
+        label,
+        color: colorEl.value || pickUniqueColor(true),
+        sortOrder: state.draftOptions.length + 1,
+        status: 'Active'
+      });
+      labelEl.value = '';
+      renderManageList();
+      setNextManagerColor();
+    }
+
+    async function saveManagedOptions() {
+      state.options = state.draftOptions.filter(o => o.label.trim() !== '').map((o, i) => ({ ...o, sortOrder: i + 1 }));
+      renderAll();
+      closeManageModal();
+      showToast('บันทึกลำดับตัวเลือกแล้ว');
+      setSyncText('กำลังซิงค์...');
+
+      try {
+        await apiPost('saveOptions', { optionsList: state.options });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('บันทึกไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    async function saveNewPin() {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(val)) { showToast('กรุณากรอกตัวเลข 4 หลักเท่านั้น'); return; }
+      state.pin = val;
+      document.getElementById('newPinInput').value = '';
+      showToast('เปลี่ยนรหัส PIN เรียบร้อย');
+      setSyncText('กำลังซิงค์...');
+
+      try {
+        await apiPost('updatePin', { newPin: val });
+        setSyncText('ซิงค์แล้ว');
+      } catch (err) {
+        setSyncText('ซิงค์ผิดพลาด');
+        showToast('เปลี่ยน PIN ไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    /* ================= MOBILE TABS ================= */
+    function switchMobileTab(tab) {
+      document.getElementById('panelLog').classList.toggle('active', tab === 'log');
+      document.getElementById('panelCal').classList.toggle('active', tab === 'cal');
+      document.getElementById('dockLog').classList.toggle('active', tab === 'log');
+      document.getElementById('dockCal').classList.toggle('active', tab === 'cal');
+    }
+  </script>
+</body>
+</html>
