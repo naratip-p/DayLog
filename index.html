@@ -95,18 +95,27 @@
       text-align: center;
     }
 
-    .brand-badge {
-      display: inline-flex;
+    .pin-icon-wrap {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 16px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09), inset 0 1px 0 #fff;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px solid #fff;
-      font-weight: 600;
-      font-size: 14px;
+      justify-content: center;
+      font-size: 26px;
       color: var(--text-main);
-      margin-bottom: 14px;
+    }
+
+    .pin-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .pin-title { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
@@ -809,7 +818,9 @@
   <!-- ================= PIN SCREEN ================= -->
   <div id="pinScreen">
     <div class="glass pin-card">
-      <div class="brand-badge">◇ DayLog</div>
+      <div class="pin-icon-wrap">
+        <img src="icon.png" alt="DayLog" onerror="this.style.display='none'; this.parentElement.textContent='◇';" />
+      </div>
       <h2 class="pin-title">ใส่รหัส PIN</h2>
       <p class="pin-sub">กดปุ่มหรือพิมพ์เลข 4 หลักเพื่อเข้าใช้งาน</p>
 
